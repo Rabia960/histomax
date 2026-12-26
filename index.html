@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histomax — Histogram Rectangle Calculator</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Subtle custom scrollbar for dynamic bar grid */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Smooth transitions for bars and rectangle overlay */
+        .chart-transition {
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* Hide number input spinners for cleaner SaaS styling */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-900 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Top Navigation Bar -->
+    <nav class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm shadow-indigo-200">
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <rect x="3" y="13" width="3.5" height="8" rx="1"/>
+                        <rect x="8" y="8" width="3.5" height="13" rx="1"/>
+                        <rect x="13" y="4" width="3.5" height="17" rx="1"/>
+                        <rect x="18" y="10" width="3.5" height="11" rx="1"/>
+                    </svg>
+                </div>
+                <div class="flex flex-col leading-tight">
+                    <span class="text-base font-bold tracking-tight text-slate-900">Histomax</span>
+                    <span class="text-[11px] font-medium text-slate-500">Histogram Rectangle Calculator</span>
+                </div>
+            </div>
+
+            <!-- Subtle Status Badge -->
+            <div class="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-600 bg-slate-100/80 border border-slate-200/70 px-3 py-1.5 rounded-full">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Client-side Instant Engine
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+
+        <!-- Intro Header -->
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+            <div class="space-y-1.5 max-w-2xl">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                    Largest Rectangle in Histogram
+                </h1>
+                <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    Configure the number of bars and enter their respective heights to compute the maximum rectangular area and inspect its exact span on an interactive chart.
+                </p>
+            </div>
+            <!-- Quick Preset Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider mr-1">Presets:</span>
+                <button type="button" data-preset="2,1,5,6,2,3" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 shadow-sm transition cursor-pointer">
+                    [2, 1, 5, 6, 2, 3]
+                </button>
+                <button type="button" data-preset="2,4" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 shadow-sm transition cursor-pointer">
+                    [2, 4]
+                </button>
+                <button type="button" data-preset="2,2,2,2" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 shadow-sm transition cursor-pointer">
+                    [2, 2, 2, 2]
+                </button>
+                <button type="button" data-preset="2,4,2,1" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 shadow-sm transition cursor-pointer">
+                    [2, 4, 2, 1]
+                </button>
+            </div>
+        </div>
+
+        <!-- Primary Workspace Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left Column: Input Configuration Card -->
+            <section class="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Histogram Inputs</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Specify bar count and individual heights</p>
+                    </div>
+                    <span id="barCountPill" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
+                        n = 6
+                    </span>
+                </div>
+
+                <!-- Number of Bars Control -->
+                <div class="space-y-2">
+                    <label for="numBarsInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                        Number of Histogram Bars (<span class="font-mono lowercase">n</span>)
+                    </label>
+                    <div class="flex gap-2.5">
+                        <input
+                            id="numBarsInput"
+                            type="number"
+                            min="1"
+                            max="50"
+                            value="6"
+                            class="w-full font-mono text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                            placeholder="1 – 50"
+                        />
+                        <button
+                            id="generateBtn"
+                            type="button"
+                            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-sm font-semibold whitespace-nowrap transition cursor-pointer shadow-sm"
+                        >
+                            Generate Fields
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Accepts 1 to 50 bars. Each bar has a fixed width of 1 unit.</p>
+                </div>
+
+                <!-- Validation Error Box -->
+                <div id="validationAlert" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 flex items-start gap-2">
+                    <svg class="w-4 h-4 shrink-0 mt-0.5 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                    <span id="validationText"></span>
+                </div>
+
+                <!-- Dynamic Height Input Fields -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Bar Heights</span>
+                        <button id="clearHeightsBtn" type="button" class="text-xs font-medium text-slate-400 hover:text-slate-700 transition cursor-pointer">
+                            Set all to 0
+                        </button>
+                    </div>
+                    <div id="barInputsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-1 custom-scroll">
+                        <!-- Dynamically injected Bar 0 ... Bar n-1 inputs -->
+                    </div>
+                </div>
+
+                <!-- Primary Action Button -->
+                <button
+                    id="calculateBtn"
+                    type="button"
+                    class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm shadow-sm shadow-indigo-200 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                    </svg>
+                    Calculate Largest Rectangle
+                </button>
+            </section>
+
+            <!-- Right Column: KPI Summary + Interactive Chart -->
+            <div class="lg:col-span-8 space-y-6">
+
+                <!-- KPI Summary Row -->
+                <section class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <!-- Maximum Area -->
+                    <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
+                        <div class="absolute inset-x-0 top-0 h-1 bg-emerald-500"></div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Maximum Area</div>
+                        <div id="kpiArea" class="font-mono text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">10</div>
+                        <div class="text-[11px] text-slate-500 mt-1">square units</div>
+                    </div>
+
+                    <!-- Rectangle Height -->
+                    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Rectangle Height</div>
+                        <div id="kpiHeight" class="font-mono text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">5</div>
+                        <div class="text-[11px] text-slate-500 mt-1">limiting bar</div>
+                    </div>
+
+                    <!-- Rectangle Width -->
+                    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Rectangle Width</div>
+                        <div id="kpiWidth" class="font-mono text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">2</div>
+                        <div class="text-[11px] text-slate-500 mt-1">contiguous bars</div>
+                    </div>
+
+                    <!-- Span -->
+                    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Index Span</div>
+                        <div id="kpiSpan" class="font-mono text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1.5">2 – 3</div>
+                        <div class="text-[11px] text-slate-500 mt-1">start to end</div>
+                    </div>
+                </section>
+
+                <!-- Interactive Histogram Chart Card -->
+                <section class="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Histogram Chart</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Hover over any bar to inspect its index, height, and contribution.</p>
+                        </div>
+                        <!-- Chart Legend -->
+                        <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded bg-indigo-100 border border-indigo-300"></span>
+                                Bar
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded bg-emerald-500/25 border-2 border-emerald-500"></span>
+                                Largest Rectangle
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Chart Viewport -->
+                    <div class="relative w-full bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 sm:p-6">
+                        <div id="chartWrapper" class="relative w-full h-[300px] sm:h-[360px]">
+                            <!-- Dynamic interactive chart rendered via JS -->
+                        </div>
+                        <!-- Floating Tooltip -->
+                        <div
+                            id="chartTooltip"
+                            class="pointer-events-none opacity-0 transition-opacity duration-150 fixed z-50 bg-slate-900 text-white text-xs rounded-lg px-3 py-2 shadow-lg border border-slate-700"
+                        >
+                            <div id="tooltipTitle" class="font-mono font-bold text-emerald-400">Bar 0</div>
+                            <div id="tooltipBody" class="font-mono text-slate-200 mt-0.5">Height: 0</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Clean Minimal Footer -->
+    <footer class="border-t border-slate-200/80 bg-white mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-700">Histomax</span>
+                <span>•</span>
+                <span>Histogram Rectangle Calculator</span>
+            </div>
+            <div>Optimal O(n) client-side computation</div>
+        </div>
+    </footer>
+
+    <script>
+        // --- State ---
+        let currentHeights = [2, 1, 5, 6, 2, 3];
+        const MIN_BARS = 1;
+        const MAX_BARS = 50;
+        const MAX_HEIGHT = 10000;
+
+        // --- DOM Elements ---
+        const numBarsInput = document.getElementById('numBarsInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const barCountPill = document.getElementById('barCountPill');
+        const barInputsGrid = document.getElementById('barInputsGrid');
+        const clearHeightsBtn = document.getElementById('clearHeightsBtn');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const validationAlert = document.getElementById('validationAlert');
+        const validationText = document.getElementById('validationText');
+
+        const kpiArea = document.getElementById('kpiArea');
+        const kpiHeight = document.getElementById('kpiHeight');
+        const kpiWidth = document.getElementById('kpiWidth');
+        const kpiSpan = document.getElementById('kpiSpan');
+
+        const chartWrapper = document.getElementById('chartWrapper');
+        const chartTooltip = document.getElementById('chartTooltip');
+        const tooltipTitle = document.getElementById('tooltipTitle');
+        const tooltipBody = document.getElementById('tooltipBody');
+
+        // --- Validation Helpers ---
+        function showError(msg) {
+            validationText.textContent = msg;
+            validationAlert.classList.remove('hidden');
+        }
+
+        function clearError() {
+            validationAlert.classList.add('hidden');
+            validationText.textContent = '';
+        }
+
+        // --- Generate Dynamic Height Inputs ---
+        function renderBarInputs(heightsArr) {
+            const n = heightsArr.length;
+            barCountPill.textContent = `n = ${n}`;
+            barInputsGrid.innerHTML = '';
+
+            heightsArr.forEach((val, idx) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-col gap-1';
+
+                const label = document.createElement('label');
+                label.setAttribute('for', `bar-input-${idx}`);
+                label.className = 'text-[11px] font-semibold text-slate-500 flex items-center justify-between';
+                label.innerHTML = `<span>Bar ${idx}</span><span class="font-mono text-[10px] text-slate-400">#${idx}</span>`;
+
+                const input = document.createElement('input');
+                input.id = `bar-input-${idx}`;
+                input.type = 'number';
+                input.min = '0';
+                input.max = String(MAX_HEIGHT);
+                input.value = val;
+                input.dataset.index = idx;
+                input.className = 'bar-height-input w-full font-mono text-sm px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition';
+
+                // Allow instant Enter-key recalculation
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') handleCalculate();
+                });
+
+                wrapper.appendChild(label);
+                wrapper.appendChild(input);
+                barInputsGrid.appendChild(wrapper);
+            });
+        }
+
+        // --- Handle Generating N Fields ---
+        function handleGenerateFields() {
+            clearError();
+            const rawVal = numBarsInput.value.trim();
+            if (!/^\d+$/.test(rawVal)) {
+                showError(`Please enter a valid integer between ${MIN_BARS} and ${MAX_BARS}.`);
+                return;
+            }
+            const n = parseInt(rawVal, 10);
+            if (n < MIN_BARS || n > MAX_BARS) {
+                showError(`Number of bars must be between ${MIN_BARS} and ${MAX_BARS}.`);
+                return;
+            }
+
+            // Preserve existing values where possible
+            const nextHeights = [];
+            for (let i = 0; i < n; i++) {
+                const existingInput = document.getElementById(`bar-input-${i}`);
+                if (existingInput && existingInput.value.trim() !== '') {
+                    const parsed = parseInt(existingInput.value, 10);
+                    nextHeights.push(Number.isFinite(parsed) && parsed >= 0 ? Math.min(parsed, MAX_HEIGHT) : 0);
+                } else {
+                    nextHeights.push(currentHeights[i] !== undefined ? currentHeights[i] : Math.floor(Math.random() * 7) + 1);
+                }
+            }
+            currentHeights = nextHeights;
+            renderBarInputs(currentHeights);
+            computeAndRender(currentHeights);
+        }
+
+        // --- Read Heights From Dynamic Inputs ---
+        function readBarInputs() {
+            clearError();
+            const inputs = Array.from(document.querySelectorAll('.bar-height-input'));
+            if (inputs.length === 0) {
+                showError('Please generate bar height fields first.');
+                return null;
+            }
+            const values = [];
+            for (let i = 0; i < inputs.length; i++) {
+                const raw = inputs[i].value.trim();
+                if (raw === '' || !/^\d+$/.test(raw)) {
+                    showError(`Bar ${i} must be a non-negative integer.`);
+                    inputs[i].focus();
+                    return null;
+                }
+                const num = parseInt(raw, 10);
+                if (num > MAX_HEIGHT) {
+                    showError(`Bar ${i} height cannot exceed ${MAX_HEIGHT}.`);
+                    inputs[i].focus();
+                    return null;
+                }
+                values.push(num);
+            }
+            return values;
+        }
+
+        // --- Optimal O(n) Largest Rectangle Calculation ---
+        function findLargestRectangle(heights) {
+            const n = heights.length;
+            const stack = [];
+            let maxArea = 0;
+            let maxHeight = 0;
+            let maxWidth = 0;
+            let start = -1;
+            let end = -1;
+
+            for (let i = 0; i <= n; i++) {
+                const curr = (i === n) ? 0 : heights[i];
+                while (stack.length > 0 && heights[stack[stack.length - 1]] > curr) {
+                    const h = heights[stack.pop()];
+                    const left = stack.length === 0 ? 0 : stack[stack.length - 1] + 1;
+                    const width = i - left;
+                    const area = h * width;
+                    if (area > maxArea) {
+                        maxArea = area;
+                        maxHeight = h;
+                        maxWidth = width;
+                        start = left;
+                        end = i - 1;
+                    }
+                }
+                stack.push(i);
+            }
+
+            return { maxArea, maxHeight, maxWidth, start, end };
+        }
+
+        // --- Render KPI Cards & Interactive Chart ---
+        function computeAndRender(heights) {
+            const result = findLargestRectangle(heights);
+
+            kpiArea.textContent = result.maxArea.toLocaleString();
+            kpiHeight.textContent = result.maxHeight.toLocaleString();
+            kpiWidth.textContent = result.maxWidth.toLocaleString();
+            kpiSpan.textContent = result.maxArea > 0 ? `${result.start} – ${result.end}` : '—';
+
+            renderChart(heights, result);
+        }
+
+        function renderChart(heights, result) {
+            const n = heights.length;
+            const maxVal = Math.max(...heights, 1);
+            const gridSteps = 4;
+
+            // Compute nice Y-axis grid ticks
+            const yTicks = [];
+            for (let i = gridSteps; i >= 0; i--) {
+                const val = (maxVal * i) / gridSteps;
+                yTicks.push(Number.isInteger(val) ? val : val.toFixed(1));
+            }
+
+            const hasRect = result.maxArea > 0 && result.start >= 0 && result.end >= result.start;
+            const rectLeftPct = hasRect ? (result.start / n) * 100 : 0;
+            const rectWidthPct = hasRect ? ((result.end - result.start + 1) / n) * 100 : 0;
+            const rectHeightPct = hasRect ? (result.maxHeight / maxVal) * 100 : 0;
+
+            const showBarText = n <= 24;
+
+            let html = `
+                <div class="flex h-full w-full select-none">
+                    <!-- Y-Axis Labels -->
+                    <div class="flex flex-col justify-between pr-3 pb-7 pt-6 text-right font-mono text-[11px] text-slate-400 shrink-0 min-w-[36px]">
+                        ${yTicks.map(t => `<span>${t}</span>`).join('')}
+                    </div>
+
+                    <!-- Plot Area -->
+                    <div class="relative flex-1 flex flex-col min-w-0">
+                        <div class="relative flex-1 border-l border-b border-slate-300 mt-6 mb-1">
+                            <!-- Horizontal Grid Lines -->
+                            <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                                ${yTicks.map((_, idx) => `
+                                    <div class="w-full ${idx === gridSteps ? '' : 'border-t border-dashed border-slate-200/90'}"></div>
+                                `).join('')}
+                            </div>
+
+                            <!-- Bars Layer -->
+                            <div class="relative z-10 w-full h-full flex items-end px-1">
+                                ${heights.map((h, idx) => {
+                                    const pct = h === 0 ? 0 : Math.max((h / maxVal) * 100, 1.5);
+                                    const inSpan = hasRect && idx >= result.start && idx <= result.end;
+                                    return `
+                                        <div
+                                            class="bar-item h-full flex-1 flex flex-col items-center justify-end px-[2px] sm:px-1 group cursor-pointer"
+                                            data-idx="${idx}"
+                                            data-height="${h}"
+                                            data-inspan="${inSpan}"
+                                        >
+                                            ${showBarText ? `
+                                                <span class="font-mono text-[10px] sm:text-xs font-semibold mb-1 transition-colors ${inSpan ? 'text-emerald-700' : 'text-slate-500 group-hover:text-indigo-600'}">
+                                                    ${h}
+                                                </span>
+                                            ` : ''}
+                                            <div
+                                                class="w-full rounded-t-md chart-transition border ${
+                                                    inSpan
+                                                        ? 'bg-indigo-100/90 border-indigo-300 group-hover:bg-indigo-200'
+                                                        : 'bg-slate-200/90 border-slate-300 group-hover:bg-indigo-200 group-hover:border-indigo-400'
+                                                }"
+                                                style="height: ${pct}%"
+                                            ></div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+
+                            <!-- Largest Rectangle Highlight Overlay -->
+                            ${hasRect ? `
+                                <div
+                                    class="absolute bottom-0 z-20 pointer-events-none chart-transition bg-emerald-500/20 border-2 border-emerald-500 rounded-t-sm flex items-start justify-center"
+                                    style="left: calc(${rectLeftPct}% + 3px); width: calc(${rectWidthPct}% - 6px); height: ${rectHeightPct}%;"
+                                >
+                                    <span class="mt-2 px-2 py-0.5 rounded-md bg-emerald-600 text-white font-mono text-[10px] sm:text-xs font-bold shadow-sm whitespace-nowrap">
+                                        Area ${result.maxArea}
+                                    </span>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- X-Axis Index Labels -->
+                        <div class="h-6 flex items-center px-1">
+                            ${heights.map((_, idx) => {
+                                const inSpan = hasRect && idx >= result.start && idx <= result.end;
+                                const showLabel = n <= 30 || idx % 2 === 0 || idx === n - 1;
+                                return `
+                                    <div class="flex-1 text-center font-mono text-[10px] sm:text-[11px] ${inSpan ? 'text-emerald-700 font-bold' : 'text-slate-400'}">
+                                        ${showLabel ? idx : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            chartWrapper.innerHTML = html;
+
+            // Attach interactive tooltip listeners
+            chartWrapper.querySelectorAll('.bar-item').forEach(el => {
+                el.addEventListener('mouseenter', (e) => {
+                    const idx = el.dataset.idx;
+                    const h = el.dataset.height;
+                    const inSpan = el.dataset.inspan === 'true';
+                    tooltipTitle.textContent = `Bar ${idx}${inSpan ? ' • In Max Rect' : ''}`;
+                    tooltipBody.textContent = `Height: ${h} unit${h === '1' ? '' : 's'}`;
+                    chartTooltip.classList.remove('opacity-0');
+                    positionTooltip(e);
+                });
+                el.addEventListener('mousemove', positionTooltip);
+                el.addEventListener('mouseleave', () => {
+                    chartTooltip.classList.add('opacity-0');
+                });
+            });
+        }
+
+        function positionTooltip(e) {
+            const offset = 14;
+            let x = e.clientX + offset;
+            let y = e.clientY - 48;
+            if (x + 160 > window.innerWidth) x = e.clientX - 160;
+            if (y < 10) y = e.clientY + offset;
+            chartTooltip.style.left = `${x}px`;
+            chartTooltip.style.top = `${y}px`;
+        }
+
+        function handleCalculate() {
+            const values = readBarInputs();
+            if (!values) return;
+            currentHeights = values;
+            computeAndRender(currentHeights);
+        }
+
+        // --- Event Listeners ---
+        generateBtn.addEventListener('click', handleGenerateFields);
+        numBarsInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleGenerateFields();
+        });
+
+        calculateBtn.addEventListener('click', handleCalculate);
+
+        clearHeightsBtn.addEventListener('click', () => {
+            clearError();
+            currentHeights = currentHeights.map(() => 0);
+            renderBarInputs(currentHeights);
+            computeAndRender(currentHeights);
+        });
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                clearError();
+                const arr = btn.dataset.preset.split(',').map(v => parseInt(v.trim(), 10));
+                currentHeights = arr;
+                numBarsInput.value = arr.length;
+                renderBarInputs(currentHeights);
+                computeAndRender(currentHeights);
+            });
+        });
+
+        // --- Initial Load ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderBarInputs(currentHeights);
+            computeAndRender(currentHeights);
+        });
+    </script>
+</body>
+</html>
